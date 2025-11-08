@@ -1,0 +1,51 @@
+<label class="toggle-switch {{ extra_classes }}">
+  <input type="checkbox"
+         {% if checked %}checked{% endif %}
+         hx-{{ http_method }}="{{ endpoint_url }}"
+         hx-target="{{ target }}"
+         hx-swap="{{ swap }}"
+         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+         hx-trigger="change"
+
+    {# ARIA Attributes for Accessibility #}
+         role="switch"
+         aria-checked="{{ checked|lower }}"
+         {% if aria_label %}aria-label="{{ aria_label }}"{% endif %}
+         {% if aria_description %}aria-describedby="toggle-desc-{{ endpoint_url|slugify }}"{% endif %}
+
+    {# Error Handling #}
+         hx-on::after-request="if(event.detail.xhr.status >= 400) {
+           this.checked = !this.checked;
+           this.setAttribute('aria-checked', this.checked);
+           this.classList.add('toggle-error');
+           const errorMsg = this.parentElement.querySelector('.toggle-error-message') || document.createElement('span');
+           errorMsg.className = 'toggle-error-message';
+           errorMsg.textContent = '{{ error_message }}';
+           errorMsg.setAttribute('role', 'alert');
+           errorMsg.setAttribute('aria-live', 'polite');
+           this.parentElement.appendChild(errorMsg);
+           setTimeout(() => {
+             errorMsg.remove();
+             this.classList.remove('toggle-error');
+           }, 3000);
+         }"
+
+    {# Success feedback for screen readers #}
+         hx-on::after-swap="if(event.detail.xhr.status < 400) {
+           const srOnly = document.createElement('span');
+           srOnly.className = 'sr-only';
+           srOnly.setAttribute('role', 'status');
+           srOnly.setAttribute('aria-live', 'polite');
+           srOnly.textContent = 'Successfully updated';
+           document.body.appendChild(srOnly);
+           setTimeout(() => srOnly.remove(), 1000);
+         }"
+
+  {% for key, value in extra_attrs.items %}
+    {{ key }}="{{ value }}"
+  {% endfor %}>
+  <span class="toggle-slider"></span>
+  {% if aria_description %}
+    <span id="toggle-desc-{{ endpoint_url|slugify }}" class="sr-only">{{ aria_description }}</span>
+  {% endif %}
+</label>
